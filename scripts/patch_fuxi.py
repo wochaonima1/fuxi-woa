@@ -35,6 +35,20 @@ def main() -> None:
         shutil.copytree(OVERLAY / "Drivers" / drv, PKG / "Drivers" / drv, dirs_exist_ok=True)
     shutil.copytree(OVERLAY / "AcpiTables", PKG / "AcpiTables", dirs_exist_ok=True)
 
+    # --- 1b. DeviceBuild.py: add UniXNU / DarwinBoot package paths ---------
+    db = PKG / "DeviceBuild.py"
+    dbtxt = db.read_text()
+    if 'drivers", "DarwinBoot"' not in dbtxt:
+        old_pp = "    PackagesPath = (\n"
+        new_pp = (
+            "    PackagesPath = (\n"
+            "        os.path.join(os.environ.get(\"UNIXNU_ROOT\", os.path.join(WorkspaceRoot, \"..\", \"UniXNU\")), \"package\"),\n"
+            "        os.path.join(os.environ.get(\"UNIXNU_ROOT\", os.path.join(WorkspaceRoot, \"..\", \"UniXNU\")), \"drivers\", \"DarwinBoot\"),\n"
+        )
+        if old_pp not in dbtxt:
+            raise SystemExit("DeviceBuild.py PackagesPath anchor not found")
+        db.write_text(dbtxt.replace(old_pp, new_pp, 1))
+
     # --- 2. DSC: libraries + components ------------------------------------
     dsc = PKG / "fuxi.dsc"
     dtxt = dsc.read_text()

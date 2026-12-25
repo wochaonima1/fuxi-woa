@@ -33,17 +33,22 @@ jobs:
           mkdir -p UniXNU/drivers
           git clone --depth 1 https://github.com/UniXNU/DarwinBoot.git UniXNU/drivers/DarwinBoot
 
-      - name: Install toolchain
+      - name: Install toolchain (minimal)
         working-directory: uefi-src
         run: |
-          export CI_BUILD=true
-          ./setup_env.sh -p apt
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            build-essential uuid-dev nasm gcc-aarch64-linux-gnu clang lld llvm \
+            python3-pip python3-venv gettext
+          python3 -m pip install --break-system-packages -q -r pip-requirements.txt
 
       - name: Apply fuxi-woa stage 1 patches
         run: python3 winport/scripts/patch_fuxi.py
 
       - name: Build UEFI
         working-directory: uefi-src
+        env:
+          UNIXNU_ROOT: ${{ github.workspace }}/UniXNU
         run: |
           export CLANGPDB_AARCH64_PREFIX=aarch64-linux-gnu-
           python3 ./build_uefi.py -d fuxi -r DEBUG -c
