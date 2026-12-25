@@ -30,6 +30,8 @@ def main() -> None:
     if not PKG.is_dir():
         raise SystemExit(f"fuxiPkg not found at {PKG}")
 
+    baseline = "--baseline" in sys.argv[1:]
+
     # --- 1. Copy drivers + ACPI tables into fuxiPkg -------------------------
     for drv in ("ShengUfsHcDxe", "ShengPcie0Dxe"):
         shutil.copytree(OVERLAY / "Drivers" / drv, PKG / "Drivers" / drv, dirs_exist_ok=True)
@@ -48,6 +50,10 @@ def main() -> None:
         if old_pp not in dbtxt:
             raise SystemExit("DeviceBuild.py PackagesPath anchor not found")
         db.write_text(dbtxt.replace(old_pp, new_pp, 1))
+
+    if baseline:
+        print("[OK] fuxi baseline setup applied (no stage1 drivers/ACPI)")
+        return
 
     # --- 2. DSC: libraries + components ------------------------------------
     dsc = PKG / "fuxi.dsc"

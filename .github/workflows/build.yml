@@ -2,6 +2,13 @@ name: build-fuxi-woa-uefi
 
 on:
   workflow_dispatch:
+    inputs:
+      variant:
+        description: 'stage1 or baseline'
+        required: false
+        default: 'stage1'
+        type: choice
+        options: [stage1, baseline]
   push:
     branches: [main]
     paths:
@@ -42,8 +49,13 @@ jobs:
             python3-pip python3-venv gettext mono-devel ca-certificates-mono
           python3 -m pip install --break-system-packages -q -r pip-requirements.txt
 
-      - name: Apply fuxi-woa stage 1 patches
-        run: python3 winport/scripts/patch_fuxi.py
+      - name: Apply fuxi-woa patches
+        run: |
+          if [ "${{ github.event.inputs.variant || 'stage1' }}" = "baseline" ]; then
+            python3 winport/scripts/patch_fuxi.py --baseline
+          else
+            python3 winport/scripts/patch_fuxi.py
+          fi
 
       - name: Build UEFI
         working-directory: uefi-src
@@ -60,7 +72,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: fuxi-woa-stage1
+          name: fuxi-woa-${{ github.event.inputs.variant || 'stage1' }}
           path: |
             uefi-src/Mu-fuxi*.img
             uefi-src/Build/fuxiPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd
