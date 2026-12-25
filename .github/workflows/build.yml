@@ -23,7 +23,7 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/UniXNU/uefi-fuxi.git uefi-src
           cd uefi-src
-          git submodule update --init --depth 1 \
+          git submodule update --init --recursive --depth 1 \
             Common/Mu Common/Mu_OEM_Sample Mu_Basecore Silicium-ACPI \
             Silicon/Silicium/OpensslPkg/Library/OpensslLib/openssl
 
