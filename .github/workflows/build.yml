@@ -1,0 +1,62 @@
+name: build-fuxi-woa-uefi
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'overlay/**'
+      - 'scripts/**'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout overlay
+        uses: actions/checkout@v4
+        with:
+          path: winport
+
+      - name: Clone uefi-fuxi + required submodules
+        run: |
+          git clone --depth 1 https://github.com/UniXNU/uefi-fuxi.git uefi-src
+          cd uefi-src
+          git submodule update --init --depth 1 \
+            Common/Mu Common/Mu_OEM_Sample Mu_Basecore Silicium-ACPI \
+            Silicon/Silicium/OpensslPkg/Library/OpensslLib/openssl
+
+      - name: Clone UniXNU and DarwinBoot
+        run: |
+          git clone --depth 1 https://github.com/UniXNU/UniXNU.git UniXNU
+          mkdir -p UniXNU/drivers
+          git clone --depth 1 https://github.com/UniXNU/DarwinBoot.git UniXNU/drivers/DarwinBoot
+
+      - name: Install toolchain
+        working-directory: uefi-src
+        run: |
+          export CI_BUILD=true
+          ./setup_env.sh -p apt
+
+      - name: Apply fuxi-woa stage 1 patches
+        run: python3 winport/scripts/patch_fuxi.py
+
+      - name: Build UEFI
+        working-directory: uefi-src
+        run: |
+          export CLANGPDB_AARCH64_PREFIX=aarch64-linux-gnu-
+          python3 ./build_uefi.py -d fuxi -r DEBUG -c
+
+      - name: Inspect result
+        run: |
+          ls -lh uefi-src/Mu-fuxi*.img uefi-src/Build/fuxiPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd
+          sha256sum uefi-src/Mu-fuxi*.img
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fuxi-woa-stage1
+          path: |
+            uefi-src/Mu-fuxi*.img
+            uefi-src/Build/fuxiPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd
+          if-no-files-found: error
