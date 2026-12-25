@@ -1,21 +1,14 @@
-# fuxi-woa
+# fuxi-woa（小米 13 / SM8550 的 Windows on ARM UEFI 移植实验）
 
-小米 13（`fuxi`，SM8550）Android + Windows 11 ARM64 双系统移植工程。
+基于 [UniXNU/uefi-fuxi](https://github.com/UniXNU/uefi-fuxi) 的 overlay 构建，不复制上游源码。
 
-当前进度：**UEFI 第一阶段**（在 UniXNU/uefi-fuxi 官方固件上加入 UFS 存储、PCIe0/WiFi 和 ACPI 表）。
-还不是可安装的 Windows 镜像；不会修改手机分区，只通过 `fastboot boot` 临时引导测试。
-
-## 文件
-
-- `overlay/Drivers/` — SM8550 开源 UFS、PCIe0 驱动（来自 SharkyWoA/UEFI-sheng，AGPL-3.0-or-later）
-- `overlay/AcpiTables/` — 第一阶段 ACPI 表（暂用 sheng 的 SM8550 表，后续换成 fuxi 专用）
-- `scripts/patch_fuxi.py` — 给官方 `uefi-fuxi` 打补丁
-- `.github/workflows/build.yml` — GitHub Actions 自动构建 `Mu-fuxi.img`
+## 当前状态
+- `stage1`：加入 UFS 4.0、PCIe0、ACPI 表、SMMU 保留，镜像能构建，**尚未通过安全刷机验证**。
+- `baseline`：官方原样构建，用于对比排查是镜像问题还是启动方式问题。
+- 之前的 `fastboot boot` 测试方式已废弃（会导致槽位被标记不可启动）。
 
 ## 构建
+GitHub Actions -> `build-fuxi-woa-uefi` -> Run workflow -> 选择 `stage1` 或 `baseline`。
 
-GitHub Actions 手动运行 `build-fuxi-woa-uefi`，产物为 `fuxi-woa-stage1`。
-
-## 风险
-
-`fastboot boot` 不改分区，但测试前仍需备份 `boot`；刷入分区版本前必须确认能临时引导。
+## 安全测试
+见 [docs/safe-test.md](docs/safe-test.md)。
