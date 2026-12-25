@@ -7,12 +7,14 @@
 )
 
 $ErrorActionPreference = 'Stop'
+
+function Fail([string]$msg) { Write-Host ('中止: ' + $msg); exit 1 }
 $root = Split-Path -Parent $PSScriptRoot
 $backupDir = Join-Path $root 'backups'
 
-function Run-Text([string]$exe, [string[]]$args) {
+function Run-Text([string]$exe, [string[]]$ArgList) {
   $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-  try { $out = & $exe @args 2>&1 | Out-String; return @{ Code = $LASTEXITCODE; Text = $out.Trim() } }
+  try { $out = & $exe @ArgList 2>&1 | Out-String; return @{ Code = $LASTEXITCODE; Text = $out.Trim() } }
   finally { $ErrorActionPreference = $old }
 }
 function Get-AdbDevice {
@@ -39,7 +41,7 @@ function Wait-Adb([int]$seconds) {
 }
 
 Write-Host "=== fuxi 一键回滚到 b 槽 ==="
-if (-not $Apply) { Write-Host "当前只是预演；加 -Apply 才会执行。"; $Apply = $true }
+if (-not $Apply) { Fail "加 -Apply 才执行回滚。" }
 
 $ad = Get-AdbDevice
 if ($ad) {
@@ -54,13 +56,13 @@ while ((Get-Date) -lt $deadline) {
   if ($fb) { break }
   Start-Sleep -Seconds 1
 }
-if (-not $fb) { throw "没看到 fastboot 设备；如果手机卡黑屏，长按电源 15 秒再插线重试。" }
+if (-not $fb) { Fail "没看到 fastboot 设备；如果手机卡黑屏，长按电源 15 秒再插线重试。" }
 if ($fb -ne $Serial) { $Serial = $fb }
 
 Write-Host "强制切回 b 槽 ..."
 $r = Run-Text $Fastboot @('-s', $Serial, 'set_active', 'b')
 Write-Host $r.Text
-if ($r.Code -ne 0) { throw "set_active b 失败。" }
+if ($r.Code -ne 0) { Fail "set_active b 失败。" }
 
 if ($RestoreBootA) {
   $latest = Join-Path $backupDir 'latest.txt'
