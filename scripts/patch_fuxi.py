@@ -17,7 +17,7 @@ import sys
 
 ROOT = Path("uefi-src")
 PKG = ROOT / "Platforms/Xiaomi/fuxiPkg"
-OVERLAY = Path("overlay")
+OVERLAY = Path(__file__).resolve().parent.parent / "overlay"
 
 
 def sub_once(text: str, old: str, new: str, label: str) -> str:
